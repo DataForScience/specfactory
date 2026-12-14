@@ -1,0 +1,37 @@
+# Product line: one repository the factory works on.
+[line]
+name = "$name"
+repo = "$repo"                         # GitHub https URL; PRs are opened here
+local_checkout = "$checkout"           # a clone the factory fetches and branches from
+base_branch = "$base"
+
+[commands]
+# Each runs in a fresh OFFLINE sandbox container on a copy of the task's workspace.
+setup = "uv sync --offline --frozen --all-groups -q"      # gate 2: build
+test = "uv run pytest -q -rf -p no:cacheprovider"          # gate 4: public tests
+lint = "ruff"                                              # gate 3: "ruff" (new problems only) or ""
+scenarios = "uv run pytest -q -p no:cacheprovider --rootdir /scenarios /scenarios"  # gate 5
+
+[scenarios]
+# The hidden exam: a pytest suite the agent never sees. Create one with
+# `specfactory scenarios init $name`. Leave empty to skip the gate (not recommended).
+dir = "$scenarios"
+
+[limits]
+timezone = "UTC"
+night_window = "00:00-24:00"     # dispatch window, e.g. "22:00-06:00"; "00:00-24:00" = always
+nightly_task_cap = 8             # new tasks per window (per day when always on)
+max_live_tasks = 2
+max_attempts = 3                 # then the task goes to needs_human
+max_agent_steps = 80             # tool calls per attempt
+max_minutes_per_attempt = 60
+max_diff_lines = 200             # per task: keeps PRs reviewable
+max_files_changed = 5
+
+[paths]
+protected = [".github/", "pyproject.toml", "uv.lock"]     # agents may never change these
+low_risk = ["docs/", "README.md"]
+planner_context = ["src/**/*.py"]    # source the planner reads in full (plus files a spec names)
+
+[sandbox]
+dockerfile = ""                  # custom Dockerfile; default: the packaged Python/uv image

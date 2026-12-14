@@ -1,0 +1,63 @@
+# specfactory configuration. Reference: https://github.com/DataForScience/specfactory/blob/main/docs/configuration.md
+# After editing: `specfactory doctor`, then `specfactory serving up` if backends/roles changed.
+
+[factory]
+poll_interval_seconds = 60
+proxy_port = 8080                  # role proxy, bound to 127.0.0.1 only
+work_dir = "~/.local/share/specfactory/work"
+scenario_output_dir = "~/.local/share/specfactory/scenario-output"   # never mounted into agents
+
+# ---- Model backends --------------------------------------------------------------------
+# Any OpenAI-compatible endpoint. The role proxy injects API keys, so sandboxes never see
+# them. Keys go in ~/.config/specfactory/secrets.env (chmod 600), e.g. OPENROUTER_API_KEY=...
+
+[backends.local]
+# Ollama on this machine. vLLM, llama.cpp server, SGLang or LM Studio work too:
+# point base_url at their OpenAI-compatible /v1.
+base_url = "http://host.docker.internal:11434/v1"
+
+[backends.openrouter]
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+
+# ---- Roles -----------------------------------------------------------------------------
+# implementer: the coding agent in the sandbox. planner: spec -> tasks. reviewer: last gate.
+# Using a DIFFERENT model for the reviewer than the implementer catches more mistakes.
+[roles.implementer]
+backend = "$backend"
+model = "$implementer_model"
+reasoning_effort = "medium"        # "" to omit; low | medium | high
+context_window = $context_window
+max_output_tokens = 8192
+
+[roles.planner]
+backend = "$backend"
+model = "$planner_model"
+reasoning_effort = "high"
+context_window = $context_window
+max_output_tokens = 32000
+
+[roles.reviewer]
+backend = "$backend"
+model = "$reviewer_model"
+reasoning_effort = "medium"        # "high" can spend the whole budget thinking
+context_window = $context_window
+max_output_tokens = 16000
+
+# ---- Sandboxes -------------------------------------------------------------------------
+[sandbox]
+network = "specfactory-internal"   # internal-only Docker network: reaches ONLY the proxy
+cpus = 2
+memory = "8g"
+pi_version = "1.5.2"               # @earendil-works/pi-coding-agent
+
+# ---- Integrations (optional) -----------------------------------------------------------
+[linear]
+enabled = false                    # `specfactory linear setup` after adding credentials
+team = "ENG"                       # team key
+label = "factory"                  # issues with this label become specs
+log_issue_title = "Factory Log"    # the daily digest is posted here
+
+[github]
+# PRs come from your own `gh` login until you create the app:
+#   specfactory github-app create --org <org>

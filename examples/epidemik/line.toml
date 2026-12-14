@@ -1,0 +1,32 @@
+# Example line: epidemik (https://github.com/DataForScience/epidemik), a Python library of
+# compartmental epidemic models. Copy to <home>/lines/epidemik.toml and adjust paths.
+[line]
+name = "epidemik"
+repo = "https://github.com/<you>/epidemik.git"     # your fork or private mirror
+local_checkout = "~/src/epidemik"
+base_branch = "main"
+
+[commands]
+setup = "uv sync --offline --frozen --all-groups -q"
+test = "uv run pytest -q -rf -p no:cacheprovider"
+lint = "ruff"
+scenarios = "uv run pytest -q -p no:cacheprovider --rootdir /scenarios /scenarios"
+
+[scenarios]
+dir = "~/specfactory-scenarios/epidemik"
+
+[limits]
+timezone = "America/New_York"
+night_window = "00:00-24:00"
+nightly_task_cap = 8
+max_live_tasks = 2
+max_attempts = 3
+max_agent_steps = 80
+max_minutes_per_attempt = 60
+max_diff_lines = 200
+max_files_changed = 5
+
+[paths]
+protected = ["tests/protected/", ".github/", "pyproject.toml", "uv.lock"]
+low_risk = ["docs/", "README.md"]
+planner_context = ["src/**/*.py", "models/*.yaml"]

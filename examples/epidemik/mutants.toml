@@ -1,0 +1,74 @@
+# Planted bugs for `specfactory eval mutants epidemik examples/epidemik/mutants.toml`.
+# Each mutant replaces exactly one occurrence of `old` with `new` in `file`. A healthy
+# set of gates catches (nearly) all of them; mutants caught ONLY by the hidden scenarios
+# show the hidden exam earning its keep.
+
+[[mutant]]
+name = "ode_sign_flip"
+file = "src/epidemik/EpiModel.py"
+old = "diff[pos[source]] -= flow"
+new = "diff[pos[source]] += flow"
+
+[[mutant]]
+name = "ode_dropped_spontaneous"
+file = "src/epidemik/EpiModel.py"
+old = """            if rate is None:
+                continue
+
+            flow"""
+new = """            if rate is None or 'agent' not in trans:
+                continue
+
+            flow"""
+
+[[mutant]]
+name = "broken_seed"
+file = "src/epidemik/EpiModel.py"
+old = "rng = np.random.default_rng(seed)"
+new = "rng = np.random.default_rng()"
+
+[[mutant]]
+name = "sim_rates_10pct_low"
+file = "src/epidemik/EpiModel.py"
+old = "                        prob[pos[node_j]] += rate"
+new = "                        prob[pos[node_j]] += 0.9*rate"
+
+[[mutant]]
+name = "r0_offdiag_sign"
+file = "src/epidemik/EpiModel.py"
+old = "V[target, source] -= rate"
+new = "V[target, source] += rate"
+
+[[mutant]]
+name = "ode_rate_inflation_5pct"
+file = "src/epidemik/EpiModel.py"
+old = "flow = rate*population[pos[source]]"
+new = "flow = 1.05*rate*population[pos[source]]"
+
+[[mutant]]
+name = "ode_population_bias"
+file = "src/epidemik/EpiModel.py"
+old = """N = self._effective_populations(population, pos)
+
+        for"""
+new = """N = self._effective_populations(population, pos) + 1000
+
+        for"""
+
+[[mutant]]
+name = "network_one_neighbor"
+file = "src/epidemik/NetworkEpiModel.py"
+old = "NN = [node_index[n] for n in self.network.neighbors(nodes[node_i])]"
+new = "NN = [node_index[n] for n in list(self.network.neighbors(nodes[node_i]))[:1]]"
+
+[[mutant]]
+name = "travel_leak"
+file = "src/epidemik/MetaEpiModel.py"
+old = "arrivals += self.rng.multinomial(counts[i], probabilities[i])"
+new = "arrivals += self.rng.multinomial(max(counts[i] - 1, 0), probabilities[i])"
+
+[[mutant]]
+name = "r0_no_inverse"
+file = "src/epidemik/EpiModel.py"
+old = "eig = linalg.eigvals(np.dot(F, linalg.inv(V)))"
+new = "eig = linalg.eigvals(np.dot(F, V))"
